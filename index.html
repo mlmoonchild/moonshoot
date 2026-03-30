@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moonshoot</title>
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  background: radial-gradient(#0a0a1a, #000);
+  font-family: Arial;
+  color: white;
+}
+
+#menu {
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.9);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+}
+
+#menu button {
+  padding: 15px 30px;
+  font-size: 20px;
+  margin-top: 20px;
+}
+
+#player {
+  width: 40px;
+  height: 40px;
+  background: #00e5ff;
+  position: absolute;
+  border-radius: 10px;
+  box-shadow: 0 0 10px cyan;
+}
+
+.bullet {
+  width: 6px;
+  height: 12px;
+  background: yellow;
+  position: absolute;
+  box-shadow: 0 0 8px yellow;
+}
+
+.enemy {
+  width: 40px;
+  height: 40px;
+  background: red;
+  position: absolute;
+  border-radius: 10px;
+  box-shadow: 0 0 10px red;
+}
+
+#score {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  font-size: 20px;
+}
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <h1>Moonshoot</h1>
+  <button onclick="startGame()">Start</button>
+</div>
+
+<div id="player"></div>
+<div id="score">Score: 0</div>
+
+<script>
+let player = document.getElementById("player");
+let scoreEl = document.getElementById("score");
+let menu = document.getElementById("menu");
+
+let playerX, playerY;
+let bullets = [];
+let enemies = [];
+let score = 0;
+let gameRunning = false;
+
+// звук
+function playSound(freq){
+  let ctx = new (window.AudioContext || window.webkitAudioContext)();
+  let osc = ctx.createOscillator();
+  osc.type = "square";
+  osc.frequency.value = freq;
+  osc.connect(ctx.destination);
+  osc.start();
+  osc.stop(ctx.currentTime + 0.1);
+}
+
+function startGame(){
+  menu.style.display = "none";
+  gameRunning = true;
+  playerX = window.innerWidth/2;
+  playerY = window.innerHeight - 100;
+  loop();
+}
+
+function updatePlayer(){
+  player.style.left = playerX + "px";
+  player.style.top = playerY + "px";
+}
+
+document.addEventListener("click", shoot);
+
+function shoot(){
+  if(!gameRunning) return;
+
+  playSound(600);
+
+  let b = document.createElement("div");
+  b.className = "bullet";
+  document.body.appendChild(b);
+
+  bullets.push({el:b, x:playerX+15, y:playerY});
+}
+
+function spawnEnemy(){
+  if(!gameRunning) return;
+
+  let e = document.createElement("div");
+  e.className = "enemy";
+
+  let x = Math.random()*window.innerWidth;
+  e.style.left = x + "px";
+  e.style.top = "-40px";
+
+  document.body.appendChild(e);
+
+  enemies.push({el:e, x:x, y:-40});
+}
+
+setInterval(spawnEnemy, 800);
+
+function loop(){
+  if(!gameRunning) return;
+
+  updatePlayer();
+
+  playerX = Math.max(0, Math.min(window.innerWidth-40, playerX));
+  playerY = Math.max(0, Math.min(window.innerHeight-40, playerY));
+
+  bullets.forEach((b,i)=>{
+    b.y -= 10;
+    b.el.style.top = b.y+"px";
+    if(b.y<0){b.el.remove();bullets.splice(i,1);}
+  });
+
+  enemies.forEach((e,ei)=>{
+    e.y += 3;
+    e.el.style.top = e.y+"px";
+
+    // столкновение
+    if(playerX < e.x+40 && playerX+40 > e.x && playerY < e.y+40 && playerY+40 > e.y){
+      playSound(200);
+      alert("Game Over! Score: " + score);
+      location.reload();
+    }
+
+    bullets.forEach((b,bi)=>{
+      if(b.x < e.x+40 && b.x+6 > e.x && b.y < e.y+40 && b.y+12 > e.y){
+        playSound(800);
+        e.el.remove();
+        b.el.remove();
+        enemies.splice(ei,1);
+        bullets.splice(bi,1);
+        score++;
+        scoreEl.textContent = "Score: " + score;
+      }
+    });
+
+    if(e.y > window.innerHeight){
+      e.el.remove();
+      enemies.splice(ei,1);
+    }
+  });
+
+  requestAnimationFrame(loop);
+}
+
+// управление
+document.addEventListener("keydown", e=>{
+  if(e.key==="ArrowLeft") playerX-=10;
+  if(e.key==="ArrowRight") playerX+=10;
+  if(e.key==="ArrowUp") playerY-=10;
+  if(e.key==="ArrowDown") playerY+=10;
+});
+</script>
+
+</body>
+</html>
